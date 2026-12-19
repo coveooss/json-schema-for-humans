@@ -32,12 +32,6 @@
 "29292929292929292929292"
 ```
 
-**Example:**
-
-```json
-"29292929292929292929292"
-```
-
 | Restrictions   |     |
 | -------------- | --- |
 | **Min length** | 5   |
@@ -58,12 +52,6 @@
 "John"
 ```
 
-**Example:**
-
-```json
-"John"
-```
-
 | Restrictions   |     |
 | -------------- | --- |
 | **Min length** | 10  |
@@ -77,12 +65,6 @@
 | **Defined in** | #/$defs/ofString |
 
 **Description:** last name
-
-**Example:**
-
-```json
-"Doe"
-```
 
 **Example:**
 
