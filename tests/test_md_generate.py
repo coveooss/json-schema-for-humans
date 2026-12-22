@@ -31,6 +31,14 @@ def list_cases() -> List[str]:
 
 
 class TestMdGenerate(MdUtilsAsserts):
+    @pytest.mark.parametrize("template_name", ["md", "md_nested"])
+    def test_without_footer(self, template_name: str):
+        """A trailing horizontal rule is an invalid final transition in Sphinx."""
+        content = self.generate_case("basic", GenerationConfiguration(template_name=template_name, with_footer=False))
+
+        assert "Generated using" not in content
+        assert not content.rstrip().endswith("---")
+
     @pytest.mark.parametrize("test_case", list_cases())
     @pytest.mark.parametrize("with_badge", [True, False])
     @pytest.mark.parametrize("nested", [True, False])
