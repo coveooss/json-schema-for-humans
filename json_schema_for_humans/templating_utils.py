@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, List, Optional, Type, Union
+from typing import TYPE_CHECKING, List, Optional, Tuple, Type, Union
 
 from json_schema_for_humans import const
 from json_schema_for_humans.schema.schema_keyword import SchemaKeyword
@@ -57,6 +57,32 @@ def schema_keyword_convert_to_str(schema_node: "SchemaNode", keyword: str) -> Op
     if keyword_value:
         return str(keyword_value.literal)
     return None
+
+
+def get_numeric_limit(
+    schema_node: "SchemaNode", keyword: str, exclusive_keyword: str
+) -> Tuple[Optional[Union[int, float]], bool]:
+    """Get the minimum or maximum that applies to a numeric type, and whether it is exclusive"""
+    limit_node = schema_node.keywords.get(keyword)
+    exclusive_limit_node = schema_node.keywords.get(exclusive_keyword)
+    limit = limit_node.literal if limit_node else None
+    exclusive_limit = exclusive_limit_node.literal if exclusive_limit_node else None
+
+    if not isinstance(limit, (int, float)):
+        limit = None
+
+    # In draft 4, the exclusive keyword is a boolean that applies to the other one
+    if isinstance(exclusive_limit, bool):
+        return limit, exclusive_limit
+
+    if not isinstance(exclusive_limit, (int, float)):
+        return limit, False
+    if limit is None:
+        return exclusive_limit, True
+
+    # Both apply, so only the most restrictive one matters
+    is_exclusive = exclusive_limit >= limit if keyword == const.MINIMUM else exclusive_limit <= limit
+    return (exclusive_limit, True) if is_exclusive else (limit, False)
 
 
 def get_type_name(schema_node: "SchemaNode") -> Optional[str]:

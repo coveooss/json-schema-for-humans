@@ -1,13 +1,15 @@
+import json
 import os
 import tempfile
-from typing import Any, Dict
+from pathlib import Path
+from typing import Any, Dict, List
 from unittest.mock import Mock
 
 import pytest
 from bs4 import BeautifulSoup
 
 import tests.html_schema_doc_asserts
-from json_schema_for_humans.generate import generate_from_file_object
+from json_schema_for_humans.generate import generate_from_file_object, generate_from_schema
 from json_schema_for_humans.generation_configuration import GenerationConfiguration
 from json_schema_for_humans.schema.schema_to_render import SchemaToRender
 from json_schema_for_humans.template_renderer import TemplateRenderer
@@ -61,6 +63,41 @@ def test_geo() -> None:
         ],
     )
     tests.html_schema_doc_asserts.assert_required(soup, [True] * 2)
+
+
+@pytest.mark.parametrize(
+    "restrictions, expected_html, expected_md",
+    [
+        ({"minimum": 5, "exclusiveMinimum": 7}, "strictly greater than 7", ["&gt; 7"]),
+        ({"minimum": 7, "exclusiveMinimum": 5}, "greater or equal to 7", ["&ge; 7"]),
+        ({"minimum": 5, "exclusiveMinimum": 5}, "strictly greater than 5", ["&gt; 5"]),
+        ({"minimum": 9, "exclusiveMinimum": 10}, "strictly greater than 10", ["&gt; 10"]),
+        ({"maximum": 7, "exclusiveMaximum": 5}, "strictly lesser than 5", ["&lt; 5"]),
+        ({"maximum": 5, "exclusiveMaximum": 7}, "lesser or equal to 5", ["&le; 5"]),
+        ({"maximum": 100, "exclusiveMaximum": 20}, "strictly lesser than 20", ["&lt; 20"]),
+        ({"minimum": 0, "exclusiveMinimum": True}, "strictly greater than 0", ["&gt; 0"]),
+        ({"maximum": 9, "exclusiveMaximum": False}, "lesser or equal to 9", ["&le; 9"]),
+        (
+            {"minimum": 0.5, "maximum": 1.5},
+            "greater or equal to 0.5 and lesser or equal to 1.5",
+            ["&ge; 0.5", "&le; 1.5"],
+        ),
+        ({"multipleOf": 3}, "a multiple of 3", ["**Multiple of**"]),
+    ],
+)
+def test_numeric_restrictions(
+    tmp_path: Path, restrictions: Dict[str, Any], expected_html: str, expected_md: List[str]
+) -> None:
+    """Test the restrictions that are displayed when several keywords apply to the same number"""
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(json.dumps({"properties": {"a": {"type": "number", **restrictions}}}))
+
+    soup = BeautifulSoup(generate_from_schema(schema_path), "html.parser")
+    tests.html_schema_doc_asserts.assert_numeric_restrictions(soup, [f"Value must be {expected_html}"])
+
+    markdown = generate_from_schema(schema_path, config=GenerationConfiguration(template_name="md"))
+    for expected in expected_md:
+        assert expected in markdown
 
 
 def test_references() -> None:
