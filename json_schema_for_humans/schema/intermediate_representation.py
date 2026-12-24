@@ -498,6 +498,10 @@ def _build_node(
             if schema_key in ["$id", "$ref", "$schema", "definitions", "$defs"]:
                 continue
 
+            # These are not rendered. Their keys are property names, not keywords, so they can't be read as a schema
+            if schema_key in ["dependencies", "dependentRequired", "dependentSchemas"]:
+                continue
+
             # Examples are rendered in JSON because they will be represented that way in the documentation,
             # no need for a SchemaNode object
             if schema_key == SchemaKeyword.EXAMPLES.value:
