@@ -7,16 +7,6 @@ if TYPE_CHECKING:
     from json_schema_for_humans.schema.schema_node import SchemaNode
 
 
-def schema_keyword_to_int(schema_node: "SchemaNode", keyword: str) -> Optional[int]:
-    """Extract an integer from a schema keyword"""
-    keyword_value = schema_node.keywords.get(keyword)
-    if keyword_value:
-        keyword_value_literal = keyword_value.literal
-        if isinstance(keyword_value_literal, int):
-            return keyword_value_literal
-    return None
-
-
 def schema_keyword_to_str(schema_node: "SchemaNode", keyword: str) -> Optional[str]:
     """Extract a str from a schema keyword or return None"""
     keyword_value = schema_node.keywords.get(keyword)
