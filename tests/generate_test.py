@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 from typing import Any, Dict
@@ -9,6 +10,7 @@ from bs4 import BeautifulSoup
 import tests.html_schema_doc_asserts
 from json_schema_for_humans.generate import generate_from_file_object
 from json_schema_for_humans.generation_configuration import GenerationConfiguration
+from json_schema_for_humans.jinja_filters import yaml_example
 from json_schema_for_humans.schema.schema_to_render import SchemaToRender
 from json_schema_for_humans.template_renderer import TemplateRenderer
 from tests.test_utils import generate_case
@@ -460,6 +462,21 @@ motto: Beautiful is better than ugly.\\nExplicit is better than implicit.\\nSimp
         ]
         == examples_content_text
     )
+
+
+@pytest.mark.parametrize(
+    "example, expected",
+    [
+        ([{"path": "a", "users": ["b", "c"]}, {"path": "d"}], "- path: a\n  users:\n  - b\n  - c\n- path: d\n"),
+        ([], "[]\n"),
+        ("text", "text"),
+        (64, "64"),
+        (True, "true"),
+        (None, "null"),
+    ],
+)
+def test_yaml_example(example: Any, expected: str) -> None:
+    assert yaml_example(json.dumps(example)) == expected
 
 
 def test_with_urlencoded_anchor() -> None:
