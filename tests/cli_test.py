@@ -39,6 +39,9 @@ def test_generate_using_cli_default() -> None:
         result = runner.invoke(main, [test_path])
         assert_cli_runner_result(result)
 
+        assert "== Generating " in result.output
+        assert "== Generated " in result.output
+
         assert Path("schema_doc.html").exists()
 
         assert_css_and_js_copied(Path.cwd())

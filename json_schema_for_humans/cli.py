@@ -1,3 +1,5 @@
+import logging
+import sys
 from pathlib import Path
 from typing import List, Optional, Union
 
@@ -72,8 +74,20 @@ def main(
     )
 
     template_renderer = TemplateRenderer(final_config)
-    generate_schemas_doc(schemas_to_render, template_renderer)
-    copy_additional_files_to_target(schemas_to_render, final_config)
+    # Keep the CLI progress output without configuring application-wide logging.
+    logger = logging.getLogger("json_schema_for_humans.generate")
+    handler = logging.StreamHandler(sys.stdout)
+    level, propagate = logger.level, logger.propagate
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    try:
+        generate_schemas_doc(schemas_to_render, template_renderer)
+        copy_additional_files_to_target(schemas_to_render, final_config)
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(level)
+        logger.propagate = propagate
 
 
 def get_schemas_to_render_from_cli_arguments(
