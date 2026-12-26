@@ -1,6 +1,9 @@
+import json
 import logging
 import os
+from io import StringIO
 from pathlib import Path
+from tempfile import TemporaryFile
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -71,6 +74,51 @@ def test_generate_from_file_object(tmp_path: Path) -> None:
     assert (tmp_path / "result_with_another_name.html").exists()
 
     assert (tmp_path / "schema_doc.min.js").exists()
+
+
+def test_generate_from_file_object_without_name(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    """Test generating from file objects that are not on disk. CSS and JS go to the current working directory"""
+    monkeypatch.chdir(tmp_path)
+
+    with open(get_test_case_path("basic"), encoding="utf-8") as test_case_fp:
+        schema_file = StringIO(test_case_fp.read())
+    result_file = StringIO()
+
+    generate_from_file_object(schema_file, result_file)
+
+    assert_basic_case(BeautifulSoup(result_file.getvalue(), "html.parser"))
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["schema_doc.css", "schema_doc.min.js"]
+
+
+def test_generate_from_temporary_file_object(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    """Test generating from file objects where the name can be a file descriptor instead of a path"""
+    monkeypatch.chdir(tmp_path)
+
+    with TemporaryFile("w+", encoding="utf-8") as schema_file, TemporaryFile("w+", encoding="utf-8") as result_file:
+        schema_file.write("title: From YAML")
+        schema_file.seek(0)
+
+        generate_from_file_object(schema_file, result_file, copy_css=False, copy_js=False)
+
+        result_file.seek(0)
+        assert "<title>From YAML</title>" in result_file.read()
+
+
+def test_generate_from_file_object_without_name_references(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    """Test references inside the schema, and to a file relative to the current working directory"""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "other.json").write_text('{"description": "From another file"}', encoding="utf-8")
+
+    schema = {
+        "properties": {"local": {"$ref": "#/definitions/local"}, "other": {"$ref": "other.json"}},
+        "definitions": {"local": {"description": "From the same schema"}},
+    }
+    result_file = StringIO()
+
+    generate_from_file_object(StringIO(json.dumps(schema)), result_file, copy_css=False, copy_js=False)
+
+    assert "From the same schema" in result_file.getvalue()
+    assert "From another file" in result_file.getvalue()
 
 
 def test_generate_from_file_name(tmp_path: Path) -> None:
