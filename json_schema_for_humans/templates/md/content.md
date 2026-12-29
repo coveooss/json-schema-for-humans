@@ -24,13 +24,14 @@
 {% include "section_description.md" %}
 {% endif %}
 
-{# Display examples #}
+{# Expanded references render their examples on the merged node. #}
+{% set should_link = schema.should_be_a_link(config) %}
 {% set examples = schema.examples %}
-{% if examples %}
+{% if examples and (should_link or not schema.refers_to) %}
     {% include "section_examples.md" %}
 {% endif %}
 
-{% if schema.should_be_a_link(config) %}
+{% if should_link %}
 {% elif schema.refers_to -%}
     {%- with schema=schema.refers_to_merged, skip_headers=True, depth=depth -%}
         {% include "content.md" %}
