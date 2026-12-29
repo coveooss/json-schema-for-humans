@@ -15,7 +15,11 @@ from pytz import reference
 from json_schema_for_humans import const
 from json_schema_for_humans.generation_configuration import GenerationConfiguration
 from json_schema_for_humans.schema.schema_node import SchemaNode
-from json_schema_for_humans.templating_utils import schema_keyword_convert_to_str, schema_keyword_to_str
+from json_schema_for_humans.templating_utils import (
+    get_numeric_limit,
+    schema_keyword_convert_to_str,
+    schema_keyword_to_str,
+)
 
 SHORT_DESCRIPTION_NUMBER_OF_LINES = 8
 DEFAULT_PATTERN = r"(\[Default - `([^`]+)`\])"
@@ -155,36 +159,18 @@ def get_default_look_in_description(schema_node: SchemaNode) -> str:
 def get_numeric_restrictions_text(schema_node: SchemaNode, before_value: str = "", after_value: str = "") -> str:
     """Filter. Get the text to display about restrictions on a numeric type(integer or number)"""
     multiple_of = schema_keyword_convert_to_str(schema_node, const.MULTIPLE_OF)
-    maximum = schema_keyword_convert_to_str(schema_node, const.MAXIMUM)
-    exclusive_maximum = schema_keyword_convert_to_str(schema_node, const.EXCLUSIVE_MAXIMUM)
-    minimum = schema_keyword_convert_to_str(schema_node, const.MINIMUM)
-    exclusive_minimum = schema_keyword_convert_to_str(schema_node, const.EXCLUSIVE_MINIMUM)
-
-    # Fix minimum and exclusive_minimum both there
-    if minimum is not None and exclusive_minimum is not None:
-        if minimum <= exclusive_minimum:
-            exclusive_minimum = None
-        else:
-            minimum = None
+    minimum, is_minimum_exclusive = get_numeric_limit(schema_node, const.MINIMUM, const.EXCLUSIVE_MINIMUM)
+    maximum, is_maximum_exclusive = get_numeric_limit(schema_node, const.MAXIMUM, const.EXCLUSIVE_MAXIMUM)
 
     minimum_fragment = ""
     if minimum is not None:
-        minimum_fragment += f"greater or equal to {before_value}{minimum}{after_value}"
-    if exclusive_minimum is not None:
-        minimum_fragment += f"strictly greater than {before_value}{exclusive_minimum}{after_value}"
-
-    # Fix maximum and exclusive_maximum both there
-    if maximum is not None and exclusive_maximum is not None:
-        if maximum > exclusive_maximum:
-            exclusive_maximum = None
-        else:
-            maximum = None
+        minimum_text = "strictly greater than" if is_minimum_exclusive else "greater or equal to"
+        minimum_fragment = f"{minimum_text} {before_value}{minimum}{after_value}"
 
     maximum_fragment = ""
     if maximum is not None:
-        maximum_fragment += f"lesser or equal to {before_value}{maximum}{after_value}"
-    if exclusive_maximum is not None:
-        maximum_fragment += f"strictly lesser than {before_value}{exclusive_maximum}{after_value}"
+        maximum_text = "strictly lesser than" if is_maximum_exclusive else "lesser or equal to"
+        maximum_fragment = f"{maximum_text} {before_value}{maximum}{after_value}"
 
     result = "Value must be "
     touched = False
@@ -199,6 +185,7 @@ def get_numeric_restrictions_text(schema_node: SchemaNode, before_value: str = "
     if multiple_of:
         if touched:
             result += " and "
+        touched = True
         result += f"a multiple of {before_value}{multiple_of}{after_value}"
 
     return result if touched else ""

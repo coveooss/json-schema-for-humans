@@ -6,28 +6,16 @@ import markdown2  # type: ignore  # No stubs available
 
 from json_schema_for_humans import const, jinja_filters
 from json_schema_for_humans.schema.schema_node import SchemaNode
-from json_schema_for_humans.templating_utils import schema_keyword_to_int
+from json_schema_for_humans.templating_utils import get_numeric_limit
 
 
 def get_numeric_maximum_restriction(schema_node: SchemaNode, default: str = "N/A") -> str:
     """Filter. Get the text to display about maximum restriction on a numeric type(integer or number)"""
-    maximum = schema_keyword_to_int(schema_node, const.MAXIMUM)
-    exclusive_maximum = schema_keyword_to_int(schema_node, const.EXCLUSIVE_MAXIMUM)
+    maximum, is_exclusive = get_numeric_limit(schema_node, const.MAXIMUM, const.EXCLUSIVE_MAXIMUM)
+    if maximum is None:
+        return default
 
-    # Fix maximum and exclusive_maximum both there
-    if maximum is not None and exclusive_maximum is not None:
-        if maximum > exclusive_maximum:
-            exclusive_maximum = None
-        else:
-            maximum = None
-
-    maximum_fragment = default
-    if maximum is not None:
-        maximum_fragment = f"&le; {maximum}"
-    if exclusive_maximum is not None:
-        maximum_fragment = f"&lt; {exclusive_maximum}"
-
-    return maximum_fragment
+    return f"{'&lt;' if is_exclusive else '&le;'} {maximum}"
 
 
 def escape_for_table(example_text: Optional[str]) -> str:
@@ -39,23 +27,11 @@ def escape_for_table(example_text: Optional[str]) -> str:
 
 def get_numeric_minimum_restriction(schema_node: SchemaNode, default: str = "N/A") -> str:
     """Filter. Get the text to display about minimum restriction on a numeric type (integer or number)"""
-    minimum = schema_keyword_to_int(schema_node, const.MINIMUM)
-    exclusive_minimum = schema_keyword_to_int(schema_node, const.EXCLUSIVE_MINIMUM)
+    minimum, is_exclusive = get_numeric_limit(schema_node, const.MINIMUM, const.EXCLUSIVE_MINIMUM)
+    if minimum is None:
+        return default
 
-    # Fix minimum and exclusive_minimum both there
-    if minimum is not None and exclusive_minimum is not None:
-        if minimum <= exclusive_minimum:
-            exclusive_minimum = None
-        else:
-            minimum = None
-
-    minimum_fragment = default
-    if minimum is not None:
-        minimum_fragment = f"&ge; {minimum}"
-    if exclusive_minimum is not None:
-        minimum_fragment = f"&gt; {exclusive_minimum}"
-
-    return minimum_fragment
+    return f"{'&gt;' if is_exclusive else '&ge;'} {minimum}"
 
 
 def generate_table(
