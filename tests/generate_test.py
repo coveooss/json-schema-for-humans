@@ -1,5 +1,7 @@
+import json
 import os
 import tempfile
+from pathlib import Path
 from typing import Any, Dict
 from unittest.mock import Mock
 
@@ -7,7 +9,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 import tests.html_schema_doc_asserts
-from json_schema_for_humans.generate import generate_from_file_object
+from json_schema_for_humans.generate import generate_from_file_object, generate_from_schema
 from json_schema_for_humans.generation_configuration import GenerationConfiguration
 from json_schema_for_humans.schema.schema_to_render import SchemaToRender
 from json_schema_for_humans.template_renderer import TemplateRenderer
@@ -772,3 +774,33 @@ def test_html_in_description_replace() -> None:
 
 # TODO: test for uniqueItems
 # TODO: test for contains
+
+
+@pytest.mark.parametrize("keyword", ["dependencies", "dependentRequired"])
+def test_dependencies_of_property_named_like_keyword(tmp_path: Path, keyword: str) -> None:
+    """Test a schema with dependencies for a property that is called "properties"."""
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(
+        json.dumps({"properties": {"properties": {"type": "string"}}, keyword: {"properties": ["order"]}})
+    )
+
+    soup = BeautifulSoup(generate_from_schema(schema_path), "html.parser")
+    tests.html_schema_doc_asserts.assert_property_names(soup, ["properties"])
+
+
+@pytest.mark.parametrize("keyword", ["dependencies", "dependentSchemas"])
+def test_reference_also_used_in_dependencies(tmp_path: Path, keyword: str) -> None:
+    """Test that a definition is documented under the property and not linked to the dependency"""
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(
+        json.dumps(
+            {
+                "definitions": {"address": {"type": "object", "properties": {"city": {"type": "string"}}}},
+                keyword: {"billing": {"properties": {"shipping": {"$ref": "#/definitions/address"}}}},
+                "properties": {"billing": {"$ref": "#/definitions/address"}},
+            }
+        )
+    )
+
+    soup = BeautifulSoup(generate_from_schema(schema_path), "html.parser")
+    tests.html_schema_doc_asserts.assert_property_names(soup, ["billing", "city"])
