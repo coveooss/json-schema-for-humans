@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Schema anchor navigation</title>
+<script src="../json_schema_for_humans/templates/js_offline/js/jquery-3.4.1.min.js"></script>
+<script src="../json_schema_for_humans/templates/js_offline/js/bootstrap-4.3.1.min.js"></script>
+<script src="../json_schema_for_humans/templates/js/schema_doc.js"></script>
+
+<!-- Open this file in a browser to check both deep linking and the Bootstrap toggle. -->
+<div id="accordionfoo/bar/broke">
+    <button data-toggle="collapse" data-target="#foo/bar/broke">foo/bar/broke</button>
+    <div id="foo/bar/broke" class="collapse" data-parent="#accordionfoo/bar/broke">Property</div>
+</div>
+<output>FAIL: the property did not open and close.</output>
+<script>
+    window.addEventListener("load", function() {
+        const property = document.getElementById("foo/bar/broke");
+        $(property).one("shown.bs.collapse", function() {
+            document.querySelector("button").click();
+        }).one("hidden.bs.collapse", function() {
+            document.querySelector("output").textContent = "PASS";
+        });
+        window.location.hash = "#foo%2Fbar%2Fbroke";
+        anchorOnLoad();
+    });
+</script>

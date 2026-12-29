@@ -3,6 +3,17 @@ $(document).on('click', 'a[href^="#"]', function(event) {
   history.pushState({}, '', this.href);
 });
 
+document.addEventListener("DOMContentLoaded", function() {
+    // Bootstrap treats these IDs as CSS selectors. Keep the IDs and link URLs literal.
+    $("[data-toggle='collapse'], [data-toggle='tab'], .collapse[data-parent]").each(function() {
+        const attribute = this.hasAttribute("data-parent") ? "data-parent" : "data-target";
+        const target = this.getAttribute(attribute) || this.getAttribute("href");
+        if (target && target.startsWith("#")) {
+            this.setAttribute(attribute, "#" + $.escapeSelector(target.slice(1)));
+        }
+    });
+});
+
 function flashElement(elementId) {
     // $( "#" + elementId ).fadeOut(100).fadeIn(200).fadeOut(100).fadeIn(500);
     myElement = document.getElementById(elementId);
@@ -30,7 +41,7 @@ function anchorOnLoad() {
 }
 
 function anchorLink(linkTarget) {
-    const target = $( "#" + linkTarget );
+    const target = $(document.getElementById(linkTarget));
     // Find the targeted element to expand and all its parents that can be expanded
     target.parents().addBack().filter(".collapse:not(.show), .tab-pane, [role='tab']").each(
         function(index) {
