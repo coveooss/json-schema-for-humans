@@ -15,7 +15,7 @@
 
 {% if schema.tuple_validation_items %}
 {% for item in schema.tuple_validation_items %}
-    {% filter md_heading(depth+1) %}
+    {% filter md_heading(depth+1, item.html_id) %}
     {% with schema=item %}{%- include "breadcrumbs.md" %}{% endwith %}
     {% endfilter %}
     {% with schema=item, skip_headers=False, depth=depth+1, skip_required=True %}
