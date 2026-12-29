@@ -209,3 +209,12 @@ def test_generate_from_schema_config_object(tmp_path: Path, caplog: LogCaptureFi
 
     _assert_deprecation_message(caplog, False)
     assert_css_and_js_not_copied(tmp_path)
+
+
+def test_generation_progress_is_logged(caplog, capsys, tmp_path):
+    with caplog.at_level(logging.INFO, logger="json_schema_for_humans.generate"):
+        generate_from_filename(get_test_case_path("basic"), str(tmp_path / "doc.html"))
+
+    assert any("== Generating " in message for message in caplog.messages)
+    assert any("== Generated " in message for message in caplog.messages)
+    assert capsys.readouterr() == ("", "")

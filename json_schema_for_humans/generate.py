@@ -1,3 +1,4 @@
+import logging
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -9,6 +10,8 @@ from json_schema_for_humans.generation_configuration import GenerationConfigurat
 from json_schema_for_humans.schema.schema_importer import get_schemas_to_render
 from json_schema_for_humans.schema.schema_to_render import SchemaToRender
 from json_schema_for_humans.template_renderer import TemplateRenderer
+
+logger = logging.getLogger(__name__)
 
 
 def generate_from_schema(
@@ -127,16 +130,16 @@ def _copy_additional_file_to_target(
     try:
         shutil.copyfile(str(source_file_path), str(target_directory / file_to_copy))
     except shutil.SameFileError:
-        print(f"Not copying {file_to_copy} to {target_directory.absolute()}, file already exists")
+        logger.info("Not copying %s to %s, file already exists", file_to_copy, target_directory.absolute())
 
 
 def _generate_schema(
     schema_to_render: SchemaToRender, template_renderer: TemplateRenderer, loaded_schemas: Optional[Dict[str, Any]]
 ) -> str:
     start = datetime.now()
-    print(f"== Generating {schema_to_render.name_for_output} ==")
+    logger.info("== Generating %s ==", schema_to_render.name_for_output)
     result = schema_to_render.render(template_renderer, loaded_schemas)
-    print(f"== Generated {schema_to_render.name_for_output} in {datetime.now() - start} ==")
+    logger.info("== Generated %s in %s ==", schema_to_render.name_for_output, datetime.now() - start)
 
     return result
 
