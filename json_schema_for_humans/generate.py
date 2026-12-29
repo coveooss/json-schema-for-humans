@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from json_schema_for_humans.const import FileLikeType
 from json_schema_for_humans.generation_configuration import GenerationConfiguration, get_final_config
+from json_schema_for_humans.schema.intermediate_representation import get_file_object_name
 from json_schema_for_humans.schema.schema_importer import get_schemas_to_render
 from json_schema_for_humans.schema.schema_to_render import SchemaToRender
 from json_schema_for_humans.template_renderer import TemplateRenderer
@@ -80,6 +81,9 @@ def generate_from_file_object(
 ) -> None:
     """Generate the JSON schema documentation from opened file objects for both input and output files. The
     result_file should be opened in write mode.
+
+    File objects that are not on disk, such as `StringIO`, can be used too. If result_file has no path, the CSS and JS
+    files are copied to the current working directory.
     """
     config = config or get_final_config(
         deprecated_from_description=deprecated_from_description,
@@ -90,7 +94,8 @@ def generate_from_file_object(
         link_to_reused_ref=link_to_reused_ref,
     )
 
-    schemas_to_render = [SchemaToRender(schema_file, result_file, Path(result_file.name).parent)]
+    output_dir = Path(get_file_object_name(result_file) or "").parent
+    schemas_to_render = [SchemaToRender(schema_file, result_file, output_dir)]
     template_renderer = TemplateRenderer(config)
     generate_schemas_doc(schemas_to_render, template_renderer)
     copy_additional_files_to_target(schemas_to_render, config)

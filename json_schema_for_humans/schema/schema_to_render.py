@@ -5,7 +5,11 @@ from tempfile import _TemporaryFileWrapper
 from typing import Any, Dict, Optional, TextIO, Union
 
 from json_schema_for_humans.const import FileLikeType
-from json_schema_for_humans.schema.intermediate_representation import build_intermediate_representation
+from json_schema_for_humans.schema.intermediate_representation import (
+    UNNAMED_FILE_OBJECT,
+    build_intermediate_representation,
+    get_file_object_name,
+)
 from json_schema_for_humans.template_renderer import TemplateRenderer
 
 
@@ -37,14 +41,20 @@ class SchemaToRender:
 
     @property
     def schema_file_name(self) -> str:
-        return self.schema_file.name
+        return self._get_file_name(self.schema_file)
 
     @property
     def name_for_output(self) -> str:
         """Name of the result documentation used in log messages"""
         if self.result_file:
-            return self.result_file.name
-        return self.schema_file.name
+            return self._get_file_name(self.result_file)
+        return self.schema_file_name
+
+    @staticmethod
+    def _get_file_name(file: Union[Path, FileLikeType, _TemporaryFileWrapper]) -> str:
+        if isinstance(file, Path):
+            return file.name
+        return get_file_object_name(file) or UNNAMED_FILE_OBJECT
 
     def render(self, template_renderer: TemplateRenderer, loaded_schemas: Optional[Dict[str, Any]] = None) -> str:
         """Render the schema. If a result file is defined, write to disk. Return the rendered documentation"""

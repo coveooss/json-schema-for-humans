@@ -20,6 +20,8 @@ from json_schema_for_humans.schema.schema_node import SchemaNode
 
 ROOT_ID = "__root__"
 
+UNNAMED_FILE_OBJECT = "<file object>"
+
 HTML_ID_FORBIDDEN_CHARS = ['"', "'", "\\", "#", "?", "&", ".", "$"]
 
 
@@ -74,6 +76,10 @@ def build_intermediate_representation(
 
     # Make sure schema_path is absolute, all symlinks are resolved
     absolute_schema_path = _get_schema_path(schema_path)
+
+    if not isinstance(schema_path, (str, Path)) and get_file_object_name(schema_path) is None:
+        # There is no path to load the schema from, so it has to be read from the file object
+        loaded_schemas[absolute_schema_path] = _load_schema_from_file_object(schema_path)
 
     loaded_schema = _load_schema(absolute_schema_path, [], loaded_schemas)
     if not loaded_schema:
@@ -321,13 +327,22 @@ def _resolve_ref(
     return new_reference, new_reference
 
 
+def get_file_object_name(file_object: Union[FileLikeType, _TemporaryFileWrapper]) -> Optional[str]:
+    """Path of an open file object, or None if it has none. For example, `StringIO` has no `name` attribute and the
+    `name` of `tempfile.TemporaryFile()` can be a file descriptor
+    """
+    name = getattr(file_object, "name", None)
+    return os.fspath(name) if isinstance(name, (str, Path)) else None
+
+
 def _get_schema_path(schema_path: Union[str, Path, FileLikeType, _TemporaryFileWrapper]) -> str:
     if isinstance(schema_path, Path):
         return str(schema_path.resolve())
     elif isinstance(schema_path, str):
         return os.path.realpath(schema_path)
     else:
-        return os.path.realpath(schema_path.name)
+        # Relative references of a schema without a path are resolved from the current working directory
+        return os.path.realpath(get_file_object_name(schema_path) or UNNAMED_FILE_OBJECT)
 
 
 def _get_node_ref(schema: Optional[Union[int, str, List, Dict]]) -> str:
@@ -360,6 +375,16 @@ def _load_schema_from_uri(schema_uri: str, loaded_schemas: Dict[str, Any]) -> Op
 
     loaded_schemas[schema_uri] = loaded_schema
     return loaded_schema
+
+
+def _load_schema_from_file_object(
+    schema_file: Union[FileLikeType, _TemporaryFileWrapper],
+) -> Optional[Union[Dict, List, str, int]]:
+    content = schema_file.read()
+    try:
+        return json.loads(content)
+    except ValueError:
+        return yaml.safe_load(content)
 
 
 def _load_schema(
