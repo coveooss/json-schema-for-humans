@@ -38,6 +38,14 @@ def test_basic() -> None:
     tests.html_schema_doc_asserts.assert_basic_case(soup)
 
 
+@pytest.mark.parametrize("template_name", ["js", "js_offline", "flat"])
+def test_html_template_uses_device_width(template_name: str) -> None:
+    soup = generate_case("basic", GenerationConfiguration(template_name=template_name))
+    viewports = soup.select('head meta[name="viewport"]')
+    assert len(viewports) == 1
+    assert viewports[0]["content"] == "width=device-width, initial-scale=1"
+
+
 def test_multiple_types() -> None:
     """Test rendering a schema with type being an array."""
     soup = generate_case("multiple_types")
